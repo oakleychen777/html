@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI × 小論文研究教練工作坊</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+
+:root{
+  --paper:#F1EFE3;
+  --card:#FBFAF3;
+  --ink:#26313D;
+  --ink-soft:#5B6772;
+  --line:#DAD3BE;
+  --brass:#AD7F28;
+  --brass-soft:#E8D9AE;
+  --sage:#54725A;
+  --sage-soft:#DCE7DD;
+  --clay:#A25239;
+  --clay-soft:#EFDCD3;
+  --radius:14px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--paper);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(38,49,61,0.05) 1px, transparent 0);
+  background-size:22px 22px;
+  color:var(--ink);
+  font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+  min-height:100vh;
+  line-height:1.6;
+}
+.serif{font-family:'Noto Serif TC','PingFang TC',serif;}
+#app{max-width:880px;margin:0 auto;padding:20px 18px 60px;}
+
+/* ---------- topbar / trail ---------- */
+#topbar{display:none;margin-bottom:22px;}
+#topbar.show{display:block;}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.compass{width:34px;height:34px;flex:none;}
+.brand h1{font-size:17px;margin:0;letter-spacing:.3px;}
+.brand span{display:block;font-size:11px;color:var(--ink-soft);margin-top:2px;}
+
+.trail{position:relative;display:flex;justify-content:space-between;padding:0 4px;margin-bottom:6px;}
+.trail::before{
+  content:"";position:absolute;top:15px;left:22px;right:22px;height:2px;
+  background:repeating-linear-gradient(to right,var(--line) 0 6px, transparent 6px 11px);
+  z-index:0;
+}
+.wpt{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;cursor:default;}
+.wpt .dot{
+  width:30px;height:30px;border-radius:50%;
+  background:var(--card);border:2px solid var(--line);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;color:var(--ink-soft);
+  transition:all .25s ease;
+}
+.wpt.active .dot{border-color:var(--brass);color:var(--brass);background:var(--brass-soft);}
+.wpt.done .dot{background:var(--sage);border-color:var(--sage);color:#fff;}
+.wpt label{font-size:10.5px;color:var(--ink-soft);text-align:center;max-width:60px;}
+.wpt.active label{color:var(--ink);font-weight:700;}
+
+/* ---------- cards / screens ---------- */
+.screen{display:none;}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:28px 26px;
+  box-shadow:0 1px 0 rgba(38,49,61,0.03);
+}
+.eyebrow{font-size:11.5px;letter-spacing:1.5px;color:var(--brass);font-weight:700;text-transform:uppercase;margin-bottom:6px;}
+h2.title{font-size:22px;margin:0 0 4px;}
+.sub{color:var(--ink-soft);font-size:13.5px;margin-bottom:22px;}
+.divider{height:1px;background:var(--line);margin:22px 0;}
+
+label.field-label{display:block;font-weight:700;font-size:14px;margin-bottom:8px;}
+.hint{font-size:12.5px;color:var(--ink-soft);margin-bottom:8px;}
+input[type=text], textarea{
+  width:100%;border:1px solid var(--line);border-radius:10px;
+  padding:11px 13px;font-family:inherit;font-size:14px;color:var(--ink);
+  background:#fff;resize:vertical;
+}
+input[type=text]:focus, textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px var(--brass-soft);}
+textarea{min-height:70px;}
+.field{margin-bottom:18px;}
+
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-bottom:6px;}
+@media (max-width:520px){.checks{grid-template-columns:1fr;}}
+.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 10px;}
+.chk input{width:16px;height:16px;flex:none;accent-color:var(--sage);}
+
+.roles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:6px;}
+@media (max-width:520px){.roles{grid-template-columns:1fr;}}
+.role-opt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:#fff;transition:.15s;}
+.role-opt:hover{border-color:var(--brass);}
+.role-opt.sel{border-color:var(--brass);background:var(--brass-soft);}
+.role-opt .rt{font-weight:700;font-size:14px;margin-bottom:3px;}
+.role-opt .rd{font-size:12px;color:var(--ink-soft);}
+
+.prompt-box{background:var(--ink);color:#F1EFE3;border-radius:12px;padding:16px 16px 14px;position:relative;margin-bottom:16px;}
+.prompt-box pre{white-space:pre-wrap;font-family:'Noto Sans TC',sans-serif;font-size:13px;margin:0;line-height:1.7;}
+.copy-btn{
+  position:absolute;top:10px;right:10px;background:var(--brass);color:#fff;border:none;
+  border-radius:7px;padding:6px 11px;font-size:12px;cursor:pointer;font-weight:700;
+}
+.copy-btn:hover{opacity:.9;}
+.copy-btn.copied{background:var(--sage);}
+
+.round{border:1px solid var(--line);border-radius:12px;padding:14px 14px 6px;margin-bottom:12px;background:#fff;}
+.round .rn{font-size:11.5px;color:var(--brass);font-weight:700;margin-bottom:8px;letter-spacing:.5px;}
+
+.example{font-size:12px;color:var(--ink-soft);background:#fff;border:1px dashed var(--line);border-radius:9px;padding:8px 10px;margin-top:6px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+.example button{flex:none;background:none;border:1px solid var(--brass);color:var(--brass);border-radius:7px;font-size:11px;padding:4px 9px;cursor:pointer;font-weight:700;}
+.example button:hover{background:var(--brass);color:#fff;}
+
+.gps-grid{display:grid;grid-template-columns:1fr;gap:16px;}
+.gps-block{border-radius:12px;padding:16px;border:1px solid var(--line);background:#fff;}
+.gps-block .gl{font-weight:700;font-size:14px;margin-bottom:2px;}
+.gps-block .gd{font-size:12px;color:var(--ink-soft);margin-bottom:8px;}
+.gps-block.g{border-left:4px solid var(--brass);}
+.gps-block.p{border-left:4px solid var(--ink-soft);}
+.gps-block.s{border-left:4px solid var(--sage);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media (max-width:600px){.two-col{grid-template-columns:1fr;}}
+.ai-block{border-radius:12px;padding:14px;border:1px solid var(--line);background:#fff;}
+.ai-block.no{border-top:4px solid var(--clay);}
+.ai-block.yes{border-top:4px solid var(--sage);}
+.ai-block .al{font-weight:700;font-size:13.5px;margin-bottom:8px;}
+
+.nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:24px;gap:10px;}
+.btn{
+  border:none;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:700;
+  cursor:pointer;font-family:inherit;
+}
+.btn-primary{background:var(--ink);color:#F1EFE3;}
+.btn-primary:hover{background:#354150;}
+.btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line);}
+.btn-ghost:hover{border-color:var(--ink-soft);color:var(--ink);}
+.btn-brass{background:var(--brass);color:#fff;}
+.btn-brass:hover{opacity:.92;}
+
+/* ---------- landing ---------- */
+.landing-wrap{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:8vh;}
+.landing-wrap .compass{width:56px;height:56px;margin-bottom:14px;}
+.landing-wrap h1{font-size:28px;margin:0 0 6px;}
+.landing-wrap .sub{font-size:15px;max-width:420px;margin-bottom:34px;}
+.choice-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;}
+.choice-card{
+  width:220px;background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:24px 18px;cursor:pointer;transition:.15s;
+}
+.choice-card:hover{border-color:var(--brass);transform:translateY(-2px);}
+.choice-card .ci{font-size:26px;margin-bottom:10px;}
+.choice-card h3{margin:0 0 6px;font-size:15px;}
+.choice-card p{margin:0;font-size:12.5px;color:var(--ink-soft);}
+
+.name-wrap{max-width:420px;margin:10vh auto 0;text-align:center;}
+.name-wrap input{text-align:center;font-size:16px;padding:14px;}
+
+/* ---------- teacher ---------- */
+.t-login{max-width:360px;margin:14vh auto 0;text-align:center;}
+.t-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:8px;}
+.t-header h2{margin:0;font-size:20px;}
+.roster{display:flex;flex-direction:column;gap:10px;}
+.stud-row{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;
+}
+.stud-row .sr-top{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.stud-row .sname{font-weight:700;font-size:15px;}
+.stud-row .stime{font-size:11.5px;color:var(--ink-soft);}
+.mini-dots{display:flex;gap:5px;margin-top:8px;}
+.mini-dot{width:16px;height:16px;border-radius:50%;background:var(--line);font-size:9px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;}
+.mini-dot.done{background:var(--sage);}
+.mini-dot.cur{background:var(--brass);}
+.detail{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;display:none;}
+.detail.open{display:block;}
+.detail h4{margin:14px 0 4px;font-size:12.5px;color:var(--brass);text-transform:uppercase;letter-spacing:.5px;}
+.detail p{margin:2px 0 8px;white-space:pre-wrap;color:var(--ink);}
+.detail .qa{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12.5px;}
+.empty-note{color:var(--ink-soft);font-size:12.5px;font-style:italic;}
+.refresh-note{font-size:11.5px;color:var(--ink-soft);}
+
+/* overview */
+.ov-section{margin-bottom:20px;}
+.ov-section h3{font-size:14px;color:var(--brass);text-transform:uppercase;letter-spacing:.5px;margin:0 0 8px;}
+.ov-item{background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin-bottom:6px;font-size:13.5px;}
+.ov-item b{color:var(--ink-soft);font-weight:700;display:block;font-size:11.5px;margin-bottom:2px;}
+
+@media print{
+  #topbar, .no-print{display:none !important;}
+  body{background:#fff;}
+  .card{box-shadow:none;border:none;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="storage-warning" style="display:none;background:#EFDCD3;border:1px solid #A25239;color:#7a3d29;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:13.5px;line-height:1.7;">
+    ⚠️ <b>目前無法連接雲端同步系統。</b><br>
+    請確認你是從「和其他人完全相同的那一個連結」開啟這個頁面，而不是各自下載檔案後分別打開。如果是下載後用「開啟舊檔」打開，資料不會同步給老師，畫面上的內容也不會保留。<br>
+    請回報老師，改用同一個共用連結重新開啟。
+  </div>
+
+  <div id="topbar">
+    <div class="brand">
+      <svg class="compass" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="#AD7F28" stroke-width="2"/><path d="M20 8 L24 20 L20 32 L16 20 Z" fill="#AD7F28" opacity="0.85"/><circle cx="20" cy="20" r="2.5" fill="#26313D"/></svg>
+      <div>
+        <h1 class="serif">AI × 小論文研究教練工作坊</h1>
+        <span id="brand-sub">用 AI 問出更好的研究，而不是更快的答案。</span>
+      </div>
+    </div>
+    <div class="trail" id="trail"></div>
+  </div>
+
+  <!-- LANDING -->
+  <section class="screen" id="screen-landing" style="display:block;">
+    <div class="landing-wrap">
+      <svg class="compass" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="#AD7F28" stroke-width="2"/><path d="M20 8 L24 20 L20 32 L16 20 Z" fill="#AD7F28" opacity="0.85"/><circle cx="20" cy="20" r="2.5" fill="#26313D"/></svg>
+      <h1 class="serif">AI × 小論文研究教練工作坊</h1>
+      <div class="sub">用 AI 問出更好的研究，而不是更快的答案。</div>
+      <div class="choice-row">
+        <div class="choice-card" id="pick-student">
+          <div class="ci">🧭</div>
+          <h3>我是學生</h3>
+          <p>花一小時，一站一站完成我的研究 GPS 紀錄</p>
+        </div>
+        <div class="choice-card" id="pick-teacher">
+          <div class="ci">📋</div>
+          <h3>我是老師</h3>
+          <p>即時查看全班學生目前填寫到哪裡</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STUDENT NAME -->
+  <section class="screen" id="screen-name">
+    <div class="name-wrap">
+      <div class="eyebrow">出發前</div>
+      <h2 class="title serif">請輸入你的姓名</h2>
+      <div class="sub">老師會用這個名字在後台看到你的進度，請填寫本名。</div>
+      <input type="text" id="name-input" placeholder="例如：王小明">
+      <div class="nav-row" style="justify-content:center;margin-top:18px;">
+        <button class="btn btn-primary" id="name-start">開始填寫 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PART 1 -->
+  <section class="screen" id="screen-p1">
+    <div class="card">
+      <div class="eyebrow">Part 1 · 10 分鐘</div>
+      <h2 class="title serif">研究定位：我的研究現況卡</h2>
+      <div class="sub">先不要打開 AI。誠實地回答自己就好。</div>
+
+      <div class="field">
+        <label class="field-label">研究題目（暫定）</label>
+        <input type="text" id="p1-topic" placeholder="例如：高二學生使用番茄鐘對數學作業完成效率的影響">
+      </div>
+
+      <div class="field">
+        <label class="field-label">目前完成了哪些？</label>
+        <div class="checks" id="p1-checks"></div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">我最大的困難</label>
+        <textarea id="p1-difficulty" placeholder="例如：我不知道研究範圍會不會太大…"></textarea>
+      </div>
+
+      <div class="field">
+        <label class="field-label">我最希望今天解決的是</label>
+        <textarea id="p1-goal" placeholder="例如：確定研究對象和研究方法"></textarea>
+      </div>
+
+      <div class="nav-row">
+        <span></span>
+        <button class="btn btn-primary" data-next="2">完成本站，前往 AI 教練 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PART 2 -->
+  <section class="screen" id="screen-p2">
+    <div class="card">
+      <div class="eyebrow">Part 2 · 20 分鐘</div>
+      <h2 class="title serif">AI 變成研究教練</h2>
+      <div class="sub">今天 AI 有四種身分，先選一個，再把下面的 Prompt 貼給它。</div>
+
+      <div class="field">
+        <label class="field-label">今天我想讓 AI 扮演</label>
+        <div class="roles" id="p2-roles">
+          <div class="role-opt" data-role="提問者"><div class="rt">① 提問者</div><div class="rd">不斷追問，逼我想清楚</div></div>
+          <div class="role-opt" data-role="文獻整理員"><div class="rt">② 文獻整理員</div><div class="rd">幫我理出文獻脈絡</div></div>
+          <div class="role-opt" data-role="反對者"><div class="rt">③ 反對者</div><div class="rd">挑戰我研究的漏洞</div></div>
+          <div class="role-opt" data-role="研究顧問"><div class="rt">④ 研究顧問</div><div class="rd">給我整體方向建議</div></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">把這段話貼給 AI</label>
+        <div class="hint">重點是「一次只問我一個問題」，不然 AI 會一次吐三千字。</div>
+        <div class="prompt-box">
+          <button class="copy-btn" id="p2-copy">複製</button>
+          <pre id="p2-prompt-text"></pre>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">像口試一樣，把 AI 問你的、你回答的，記下三輪</label>
+        <div id="p2-rounds"></div>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-ghost" data-prev="1">← 上一站</button>
+        <button class="btn btn-primary" data-next="3">完成本站，前往深挖 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PART 3 -->
+  <section class="screen" id="screen-p3">
+    <div class="card">
+      <div class="eyebrow">Part 3 · 15 分鐘</div>
+      <h2 class="title serif">研究深挖</h2>
+      <div class="sub">回答完三輪之後，換一個 Prompt，讓 AI 回頭分析你們剛才的對話。</div>
+
+      <div class="field">
+        <label class="field-label">把這段話貼給 AI</label>
+        <div class="prompt-box">
+          <button class="copy-btn" id="p3-copy">複製</button>
+          <pre id="p3-prompt-text">根據剛才我們的對話，
+請不要幫我修改研究題目。
+而是分析：
+① 我目前最清楚的是什麼？
+② 我還有哪些地方模糊？
+③ 如果你是指導老師，你最想追問我哪三個問題？</pre>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">① AI 說我目前最清楚的是</label>
+        <textarea id="p3-clearest"></textarea>
+      </div>
+
+      <div class="field">
+        <label class="field-label">② AI 說我還模糊的地方</label>
+        <textarea id="p3-blurry"></textarea>
+      </div>
+
+      <div class="field">
+        <label class="field-label">③ AI 最想追問我的三個問題</label>
+        <div class="hint">先原封不動抄下來，這會是你研究中最關鍵的三個提醒。</div>
+        <textarea id="p3-q1" placeholder="問題 1"></textarea>
+        <div style="height:8px;"></div>
+        <textarea id="p3-q2" placeholder="問題 2"></textarea>
+        <div style="height:8px;"></div>
+        <textarea id="p3-q3" placeholder="問題 3"></textarea>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-ghost" data-prev="2">← 上一站</button>
+        <button class="btn btn-primary" data-next="4">完成本站，前往終點 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PART 4 : GPS -->
+  <section class="screen" id="screen-p4">
+    <div class="card">
+      <div class="eyebrow">Part 4 · 5 分鐘 · 終點站</div>
+      <h2 class="title serif">🧭 我的研究 GPS</h2>
+      <div class="sub">下一步不是三件、不是五件，只寫一件。</div>
+
+      <div class="gps-grid">
+        <div class="gps-block g">
+          <div class="gl">G · Goal</div>
+          <div class="gd">我真正想回答的問題是？</div>
+          <textarea id="p4-g"></textarea>
+        </div>
+        <div class="gps-block p">
+          <div class="gl">P · Position</div>
+          <div class="gd">我目前做到哪裡？</div>
+          <textarea id="p4-p"></textarea>
+        </div>
+        <div class="gps-block s">
+          <div class="gl">S · Step</div>
+          <div class="gd">下一步只做哪一件？（只寫一件事，不是「我會努力」）</div>
+          <textarea id="p4-s" placeholder="例如：下週三以前閱讀三篇文獻。"></textarea>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="two-col">
+        <div class="ai-block no">
+          <div class="al">🤖 今天 AI 沒有幫我完成什麼？</div>
+          <textarea id="p4-noaid" style="min-height:90px;"></textarea>
+          <div class="example"><span>沒有幫我決定研究題目。</span><button data-target="p4-noaid" data-text="沒有幫我決定研究題目。">套用</button></div>
+          <div class="example"><span>沒有幫我寫研究動機。</span><button data-target="p4-noaid" data-text="沒有幫我寫研究動機。">套用</button></div>
+          <div class="example"><span>沒有幫我整理成品。</span><button data-target="p4-noaid" data-text="沒有幫我整理成品。">套用</button></div>
+        </div>
+        <div class="ai-block yes">
+          <div class="al">🤖 今天 AI 真正幫助我的是什麼？</div>
+          <textarea id="p4-aid" style="min-height:90px;"></textarea>
+          <div class="example"><span>問出我沒想到的問題。</span><button data-target="p4-aid" data-text="問出我沒想到的問題。">套用</button></div>
+          <div class="example"><span>幫我發現研究範圍太大。</span><button data-target="p4-aid" data-text="幫我發現研究範圍太大。">套用</button></div>
+          <div class="example"><span>提醒我缺少文獻支持。</span><button data-target="p4-aid" data-text="提醒我缺少文獻支持。">套用</button></div>
+          <div class="example"><span>協助我釐清下一步。</span><button data-target="p4-aid" data-text="協助我釐清下一步。">套用</button></div>
+        </div>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-ghost" data-prev="3">← 上一站</button>
+        <button class="btn btn-brass" id="goto-overview">完成，查看完整紀錄 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- OVERVIEW -->
+  <section class="screen" id="screen-overview">
+    <div class="card">
+      <div class="eyebrow">終點</div>
+      <h2 class="title serif">🏁 我的完整研究紀錄</h2>
+      <div class="sub" id="ov-sub"></div>
+      <div id="overview-body"></div>
+      <div class="nav-row no-print">
+        <button class="btn btn-ghost" data-prev="4">← 回到 GPS</button>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost" id="print-btn">列印 / 存 PDF</button>
+          <button class="btn btn-primary" id="export-btn">匯出我的紀錄（.txt）</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEACHER LOGIN -->
+  <section class="screen" id="screen-teacher-login">
+    <div class="t-login">
+      <div class="eyebrow">教師後台</div>
+      <h2 class="title serif">請輸入密碼</h2>
+      <input type="text" id="t-pass" placeholder="密碼" style="text-align:center;">
+      <div class="nav-row" style="justify-content:center;margin-top:16px;">
+        <button class="btn btn-primary" id="t-login-btn">進入班級總覽</button>
+      </div>
+      <div id="t-login-err" style="color:var(--clay);font-size:12.5px;margin-top:10px;display:none;">密碼錯誤，請再試一次。</div>
+    </div>
+  </section>
+
+  <!-- TEACHER DASHBOARD -->
+  <section class="screen" id="screen-teacher">
+    <div class="t-header">
+      <h2 class="serif">📋 班級即時進度</h2>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="refresh-note">每 5 秒自動更新</span>
+        <button class="btn btn-ghost" id="manual-refresh" style="padding:7px 14px;font-size:12.5px;">🔄 立即重新整理</button>
+      </div>
+    </div>
+    <div class="roster" id="roster"></div>
+  </section>
+
+</div>
+
+<script>
+const PART_LABELS = ['','研究定位','AI教練','深挖','研究GPS'];
+const CHECK_ITEMS = [
+  {id:'findTopic', label:'找主題'},
+  {id:'findData', label:'找資料'},
+  {id:'readLit', label:'閱讀文獻'},
+  {id:'organizeLit', label:'整理文獻'},
+  {id:'designMethod', label:'設計研究方法'},
+  {id:'questionnaire', label:'問卷'},
+  {id:'interview', label:'訪談'},
+  {id:'analyzeData', label:'分析資料'},
+  {id:'writeDraft', label:'撰寫正文'}
+];
+
+/* ---------------- Google Sheet 同步設定 ----------------
+   1. 把 WEBAPP_URL 換成你部署 Google Apps Script 網頁應用程式後拿到的網址（以 /exec 結尾）
+   2. TOKEN 要跟 Apps Script 裡設定的 TOKEN 完全一致
+-------------------------------------------------------- */
+const CONFIG = {
+  WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbx4RsNz-59m_ob_wyVjTEIpJsgPmuufJ7eYx5hf1r09AohMeZTaUrzl-aZhr0AHH0c3hQ/exec',
+  TOKEN: 'tiea'
+};
+
+let STATE = { role:null, name:null, currentPart:1, data:null };
+let saveTimer = null;
+let pollTimer = null;
+let openDetailName = null;
+
+function blankData(name){
+  return {
+    name, updatedAt: Date.now(), currentPart: 1,
+    levels: {1:false,2:false,3:false,4:false},
+    part1: { topic:'', checks:{}, difficulty:'', goal:'' },
+    part2: { role:'', rounds:[{q:'',a:''},{q:'',a:''},{q:'',a:''}] },
+    part3: { clearest:'', blurry:'', q1:'', q2:'', q3:'' },
+    part4: { g:'', p:'', s:'', noaid:'', aid:'' }
+  };
+}
+
+let STORAGE_OK = true;
+function showStorageWarning(show){
+  document.getElementById('storage-warning').style.display = show ? 'block' : 'none';
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.style.display='none');
+  document.getElementById(id).style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ---------------- Google Sheet 同步 helpers ---------------- */
+function fetchWithTimeout(url, opts, ms){
+  ms = ms || 6000;
+  const controller = new AbortController();
+  const timer = setTimeout(()=> controller.abort(), ms);
+  return fetch(url, Object.assign({}, opts, { signal: controller.signal }))
+    .finally(()=> clearTimeout(timer));
+}
+async function saveStudent(){
+  if(!STATE.name || !STATE.data) return;
+  STATE.data.updatedAt = Date.now();
+  STATE.data.currentPart = STATE.currentPart;
+  try{
+    const res = await fetchWithTimeout(CONFIG.WEBAPP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // 避免瀏覽器送出 CORS 預檢請求
+      body: JSON.stringify({ token: CONFIG.TOKEN, data: STATE.data })
+    });
+    const json = await res.json();
+    if(!json.ok) throw new Error(json.error || 'save failed');
+    STORAGE_OK = true;
+    showStorageWarning(false);
+  }catch(e){
+    console.error('save failed', e);
+    STORAGE_OK = false;
+    showStorageWarning(true);
+  }
+}
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveStudent, 500);
+}
+async function loadStudent(name){
+  try{
+    const url = CONFIG.WEBAPP_URL + '?action=get&name=' + encodeURIComponent(name);
+    const res = await fetchWithTimeout(url);
+    const json = await res.json();
+    STORAGE_OK = true;
+    showStorageWarning(false);
+    return (json && json.name) ? json : null;
+  }catch(e){
+    console.error('load failed', e);
+    STORAGE_OK = false;
+    showStorageWarning(true);
+    return null;
+  }
+}
+async function getAllStudents(){
+  try{
+    const url = CONFIG.WEBAPP_URL + '?action=list';
+    const res = await fetchWithTimeout(url);
+    const json = await res.json();
+    STORAGE_OK = true;
+    showStorageWarning(false);
+    return Array.isArray(json) ? json : [];
+  }catch(e){
+    console.error('list failed', e);
+    STORAGE_OK = false;
+    showStorageWarning(true);
+    return [];
+  }
+}
+
+/* ---------------- trail ---------------- */
+function renderTrail(){
+  const trail = document.getElementById('trail');
+  trail.innerHTML = '';
+  for(let i=1;i<=4;i++){
+    const done = STATE.data && STATE.data.levels[i];
+    const active = STATE.currentPart === i;
+    const wpt = document.createElement('div');
+    wpt.className = 'wpt' + (done?' done':'') + (active?' active':'');
+    wpt.innerHTML = `<div class="dot">${done ? '✓' : i}</div><label>${PART_LABELS[i]}</label>`;
+    trail.appendChild(wpt);
+  }
+}
+
+/* ---------------- Part 1 ---------------- */
+function initPart1UI(){
+  const box = document.getElementById('p1-checks');
+  box.innerHTML = '';
+  CHECK_ITEMS.forEach(item=>{
+    const div = document.createElement('label');
+    div.className = 'chk';
+    div.innerHTML = `<input type="checkbox" data-id="${item.id}"> ${item.label}`;
+    box.appendChild(div);
+  });
+  box.querySelectorAll('input').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      STATE.data.part1.checks[cb.dataset.id] = cb.checked;
+      scheduleSave();
+    });
+  });
+  document.getElementById('p1-topic').addEventListener('input', e=>{ STATE.data.part1.topic = e.target.value; scheduleSave(); });
+  document.getElementById('p1-difficulty').addEventListener('input', e=>{ STATE.data.part1.difficulty = e.target.value; scheduleSave(); });
+  document.getElementById('p1-goal').addEventListener('input', e=>{ STATE.data.part1.goal = e.target.value; scheduleSave(); });
+}
+function fillPart1UI(){
+  document.getElementById('p1-topic').value = STATE.data.part1.topic || '';
+  document.getElementById('p1-difficulty').value = STATE.data.part1.difficulty || '';
+  document.getElementById('p1-goal').value = STATE.data.part1.goal || '';
+  document.querySelectorAll('#p1-checks input').forEach(cb=>{
+    cb.checked = !!STATE.data.part1.checks[cb.dataset.id];
+  });
+}
+
+/* ---------------- Part 2 ---------------- */
+function buildPrompt1(){
+  const topic = STATE.data.part1.topic || '（尚未填寫）';
+  const doneLabels = CHECK_ITEMS.filter(i=>STATE.data.part1.checks[i.id]).map(i=>i.label);
+  const done = doneLabels.length ? doneLabels.join('、') : '尚未開始';
+  return `你現在是一位高中小論文指導老師。
+我的研究主題是：${topic}
+我目前做到：${done}
+請不要直接提供答案。
+請一次只問我一個問題，引導我釐清研究方向。`;
+}
+function initPart2UI(){
+  document.querySelectorAll('.role-opt').forEach(opt=>{
+    opt.addEventListener('click', ()=>{
+      document.querySelectorAll('.role-opt').forEach(o=>o.classList.remove('sel'));
+      opt.classList.add('sel');
+      STATE.data.part2.role = opt.dataset.role;
+      scheduleSave();
+    });
+  });
+  document.getElementById('p2-copy').addEventListener('click', ()=>copyText(document.getElementById('p2-prompt-text').textContent, document.getElementById('p2-copy')));
+
+  const roundsBox = document.getElementById('p2-rounds');
+  roundsBox.innerHTML = '';
+  for(let i=0;i<3;i++){
+    const div = document.createElement('div');
+    div.className = 'round';
+    div.innerHTML = `
+      <div class="rn">第 ${i+1} 輪</div>
+      <div class="hint">AI 問我：</div>
+      <textarea data-idx="${i}" data-field="q" placeholder="貼上 AI 問你的那句話"></textarea>
+      <div style="height:8px;"></div>
+      <div class="hint">我回答：</div>
+      <textarea data-idx="${i}" data-field="a" placeholder="寫下你的回答"></textarea>
+    `;
+    roundsBox.appendChild(div);
+  }
+  roundsBox.querySelectorAll('textarea').forEach(t=>{
+    t.addEventListener('input', ()=>{
+      const idx = +t.dataset.idx, field = t.dataset.field;
+      STATE.data.part2.rounds[idx][field] = t.value;
+      scheduleSave();
+    });
+  });
+}
+function fillPart2UI(){
+  document.getElementById('p2-prompt-text').textContent = buildPrompt1();
+  document.querySelectorAll('.role-opt').forEach(o=>{
+    o.classList.toggle('sel', o.dataset.role === STATE.data.part2.role);
+  });
+  document.querySelectorAll('#p2-rounds textarea').forEach(t=>{
+    const idx = +t.dataset.idx, field = t.dataset.field;
+    t.value = (STATE.data.part2.rounds[idx] && STATE.data.part2.rounds[idx][field]) || '';
+  });
+}
+
+/* ---------------- Part 3 ---------------- */
+function initPart3UI(){
+  document.getElementById('p3-copy').addEventListener('click', ()=>copyText(document.getElementById('p3-prompt-text').textContent, document.getElementById('p3-copy')));
+  ['clearest','blurry','q1','q2','q3'].forEach(f=>{
+    document.getElementById('p3-'+f).addEventListener('input', e=>{
+      STATE.data.part3[f] = e.target.value; scheduleSave();
+    });
+  });
+}
+function fillPart3UI(){
+  document.getElementById('p3-clearest').value = STATE.data.part3.clearest || '';
+  document.getElementById('p3-blurry').value = STATE.data.part3.blurry || '';
+  document.getElementById('p3-q1').value = STATE.data.part3.q1 || '';
+  document.getElementById('p3-q2').value = STATE.data.part3.q2 || '';
+  document.getElementById('p3-q3').value = STATE.data.part3.q3 || '';
+}
+
+/* ---------------- Part 4 : GPS ---------------- */
+function initPart4UI(){
+  ['g','p','s','noaid','aid'].forEach(f=>{
+    document.getElementById('p4-'+f).addEventListener('input', e=>{
+      STATE.data.part4[f] = e.target.value; scheduleSave();
+    });
+  });
+  document.querySelectorAll('.example button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const target = document.getElementById(btn.dataset.target);
+      const text = btn.dataset.text;
+      target.value = target.value.trim() ? (target.value.trim() + '\n' + text) : text;
+      const field = btn.dataset.target === 'p4-noaid' ? 'noaid' : 'aid';
+      STATE.data.part4[field] = target.value;
+      scheduleSave();
+    });
+  });
+}
+function fillPart4UI(){
+  document.getElementById('p4-g').value = STATE.data.part4.g || '';
+  document.getElementById('p4-p').value = STATE.data.part4.p || '';
+  document.getElementById('p4-s').value = STATE.data.part4.s || '';
+  document.getElementById('p4-noaid').value = STATE.data.part4.noaid || '';
+  document.getElementById('p4-aid').value = STATE.data.part4.aid || '';
+}
+
+/* ---------------- overview / export ---------------- */
+function buildOverviewText(){
+  const d = STATE.data;
+  const doneLabels = CHECK_ITEMS.filter(i=>d.part1.checks[i.id]).map(i=>i.label);
+  let t = '';
+  t += `AI × 小論文研究教練工作坊 — 研究紀錄\n姓名：${d.name}\n\n`;
+  t += `【Part 1 研究定位】\n研究題目：${d.part1.topic||''}\n已完成：${doneLabels.join('、')||'（無）'}\n最大困難：${d.part1.difficulty||''}\n今天想解決：${d.part1.goal||''}\n\n`;
+  t += `【Part 2 AI 教練】\n選擇角色：${d.part2.role||''}\n`;
+  d.part2.rounds.forEach((r,i)=>{ t += `第${i+1}輪 — AI問：${r.q||''}／我答：${r.a||''}\n`; });
+  t += `\n【Part 3 研究深挖】\n最清楚：${d.part3.clearest||''}\n模糊之處：${d.part3.blurry||''}\n三個追問：${d.part3.q1||''}／${d.part3.q2||''}／${d.part3.q3||''}\n\n`;
+  t += `【Part 4 研究 GPS】\nG 目標：${d.part4.g||''}\nP 位置：${d.part4.p||''}\nS 下一步：${d.part4.s||''}\nAI沒做到：${d.part4.noaid||''}\nAI真正幫助：${d.part4.aid||''}\n`;
+  return t;
+}
+function renderOverview(){
+  document.getElementById('ov-sub').textContent = STATE.name + ' 的研究歷程總表';
+  const d = STATE.data;
+  const doneLabels = CHECK_ITEMS.filter(i=>d.part1.checks[i.id]).map(i=>i.label);
+  const body = document.getElementById('overview-body');
+  body.innerHTML = `
+    <div class="ov-section"><h3>Part 1 · 研究定位</h3>
+      <div class="ov-item"><b>研究題目</b>${escapeHtml(d.part1.topic)||'—'}</div>
+      <div class="ov-item"><b>已完成</b>${doneLabels.join('、')||'—'}</div>
+      <div class="ov-item"><b>最大困難</b>${escapeHtml(d.part1.difficulty)||'—'}</div>
+      <div class="ov-item"><b>今天想解決</b>${escapeHtml(d.part1.goal)||'—'}</div>
+    </div>
+    <div class="ov-section"><h3>Part 2 · AI 教練（${escapeHtml(d.part2.role)||'未選角色'}）</h3>
+      ${d.part2.rounds.map((r,i)=>`<div class="ov-item"><b>第${i+1}輪</b>AI問：${escapeHtml(r.q)||'—'}<br>我答：${escapeHtml(r.a)||'—'}</div>`).join('')}
+    </div>
+    <div class="ov-section"><h3>Part 3 · 研究深挖</h3>
+      <div class="ov-item"><b>最清楚</b>${escapeHtml(d.part3.clearest)||'—'}</div>
+      <div class="ov-item"><b>模糊之處</b>${escapeHtml(d.part3.blurry)||'—'}</div>
+      <div class="ov-item"><b>三個追問</b>${escapeHtml(d.part3.q1)||'—'}／${escapeHtml(d.part3.q2)||'—'}／${escapeHtml(d.part3.q3)||'—'}</div>
+    </div>
+    <div class="ov-section"><h3>Part 4 · 研究 GPS</h3>
+      <div class="ov-item"><b>G 目標</b>${escapeHtml(d.part4.g)||'—'}</div>
+      <div class="ov-item"><b>P 位置</b>${escapeHtml(d.part4.p)||'—'}</div>
+      <div class="ov-item"><b>S 下一步</b>${escapeHtml(d.part4.s)||'—'}</div>
+      <div class="ov-item"><b>🤖 AI沒做到的</b>${escapeHtml(d.part4.noaid)||'—'}</div>
+      <div class="ov-item"><b>🤖 AI真正幫助的</b>${escapeHtml(d.part4.aid)||'—'}</div>
+    </div>
+  `;
+}
+
+/* ---------------- utils ---------------- */
+function escapeHtml(s){
+  if(!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+function copyText(text, btn){
+  navigator.clipboard.writeText(text).then(()=>{
+    const old = btn.textContent;
+    btn.textContent = '已複製 ✓';
+    btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent = old; btn.classList.remove('copied'); }, 1600);
+  }).catch(()=>{ alert('複製失敗，請手動選取文字複製'); });
+}
+function timeAgo(ts){
+  const s = Math.floor((Date.now()-ts)/1000);
+  if(s<60) return '剛剛';
+  if(s<3600) return Math.floor(s/60)+' 分鐘前';
+  if(s<86400) return Math.floor(s/3600)+' 小時前';
+  return Math.floor(s/86400)+' 天前';
+}
+
+/* ---------------- navigation ---------------- */
+function goToPart(n){
+  STATE.currentPart = n;
+  renderTrail();
+  if(n===1) fillPart1UI();
+  if(n===2) fillPart2UI();
+  if(n===3) fillPart3UI();
+  if(n===4) fillPart4UI();
+  showScreen('screen-p'+n);
+  scheduleSave();
+}
+
+document.querySelectorAll('[data-next]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const cur = STATE.currentPart;
+    STATE.data.levels[cur] = true;
+    goToPart(+btn.dataset.next);
+  });
+});
+document.querySelectorAll('[data-prev]').forEach(btn=>{
+  btn.addEventListener('click', ()=> goToPart(+btn.dataset.prev));
+});
+document.getElementById('goto-overview').addEventListener('click', ()=>{
+  STATE.data.levels[4] = true;
+  scheduleSave();
+  renderOverview();
+  showScreen('screen-overview');
+});
+document.getElementById('export-btn').addEventListener('click', ()=>{
+  const text = buildOverviewText();
+  const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `研究GPS_${STATE.name}.txt`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+document.getElementById('print-btn').addEventListener('click', ()=> window.print());
+
+/* ---------------- landing / student init ---------------- */
+document.getElementById('pick-student').addEventListener('click', ()=>{
+  STATE.role = 'student';
+  showScreen('screen-name');
+});
+document.getElementById('pick-teacher').addEventListener('click', ()=>{
+  STATE.role = 'teacher';
+  showScreen('screen-teacher-login');
+});
+document.getElementById('name-start').addEventListener('click', async ()=>{
+  const name = document.getElementById('name-input').value.trim();
+  if(!name){ alert('請輸入姓名'); return; }
+  const btn = document.getElementById('name-start');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '處理中…';
+  try{
+    STATE.name = name;
+    const existing = await loadStudent(name);
+    STATE.data = existing || blankData(name);
+    STATE.currentPart = (existing && existing.currentPart) || 1;
+    document.getElementById('topbar').classList.add('show');
+    initPart1UI(); initPart2UI(); initPart3UI(); initPart4UI();
+    goToPart(STATE.currentPart);
+    if(!existing){ saveStudent(); } // 背景寫入，不擋畫面切換
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+});
+
+/* ---------------- teacher ---------------- */
+document.getElementById('t-login-btn').addEventListener('click', async ()=>{
+  const pass = document.getElementById('t-pass').value;
+  if(pass === 'tiea'){
+    document.getElementById('t-login-err').style.display='none';
+    showScreen('screen-teacher');
+    refreshRoster();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(refreshRoster, 5000);
+  } else {
+    document.getElementById('t-login-err').style.display='block';
+  }
+});
+
+document.getElementById('manual-refresh').addEventListener('click', async ()=>{
+  refreshRoster();
+});
+
+async function refreshRoster(){
+  const students = await getAllStudents();
+  const box = document.getElementById('roster');
+  if(students.length === 0){
+    box.innerHTML = '<div class="empty-note">目前還沒有學生開始填寫。</div>';
+    return;
+  }
+  students.sort((a,b)=> (a.name||'').localeCompare(b.name||'', 'zh-Hant'));
+  box.innerHTML = '';
+  students.forEach(d=>{
+    if(!d) return;
+    const row = document.createElement('div');
+    row.className = 'stud-row';
+    const dotsHtml = [1,2,3,4].map(i=>{
+      const cls = d.levels[i] ? 'done' : (d.currentPart===i ? 'cur' : '');
+      return `<div class="mini-dot ${cls}">${d.levels[i]?'✓':i}</div>`;
+    }).join('');
+    row.innerHTML = `
+      <div class="sr-top">
+        <div><div class="sname">${escapeHtml(d.name)}</div><div class="stime">目前在：${PART_LABELS[d.currentPart]||'—'} · ${timeAgo(d.updatedAt)}更新</div></div>
+      </div>
+      <div class="mini-dots">${dotsHtml}</div>
+      <div class="detail ${openDetailName===d.name?'open':''}" id="detail-${cssSafe(d.name)}"></div>
+    `;
+    row.querySelector('.sr-top').addEventListener('click', ()=>{
+      openDetailName = (openDetailName===d.name) ? null : d.name;
+      refreshRoster();
+    });
+    box.appendChild(row);
+    if(openDetailName===d.name){
+      const detailEl = row.querySelector('.detail');
+      detailEl.classList.add('open');
+      detailEl.innerHTML = renderStudentDetail(d);
+    }
+  });
+}
+function cssSafe(s){ return s.replace(/[^a-zA-Z0-9]/g,'_'); }
+function renderStudentDetail(d){
+  const doneLabels = CHECK_ITEMS.filter(i=>d.part1.checks[i.id]).map(i=>i.label);
+  let h = '';
+  h += `<h4>Part 1 研究定位</h4><p><b>題目：</b>${escapeHtml(d.part1.topic)||'—'}<br><b>已完成：</b>${doneLabels.join('、')||'—'}<br><b>困難：</b>${escapeHtml(d.part1.difficulty)||'—'}<br><b>今天目標：</b>${escapeHtml(d.part1.goal)||'—'}</p>`;
+  h += `<h4>Part 2 AI教練（${escapeHtml(d.part2.role)||'未選'}）</h4>`;
+  d.part2.rounds.forEach((r,i)=>{ h += `<div class="qa">第${i+1}輪 — AI問：${escapeHtml(r.q)||'—'}／答：${escapeHtml(r.a)||'—'}</div>`; });
+  h += `<h4>Part 3 研究深挖</h4><p><b>最清楚：</b>${escapeHtml(d.part3.clearest)||'—'}<br><b>模糊：</b>${escapeHtml(d.part3.blurry)||'—'}<br><b>三問：</b>${escapeHtml(d.part3.q1)||'—'}／${escapeHtml(d.part3.q2)||'—'}／${escapeHtml(d.part3.q3)||'—'}</p>`;
+  h += `<h4>Part 4 研究GPS</h4><p><b>G：</b>${escapeHtml(d.part4.g)||'—'}<br><b>P：</b>${escapeHtml(d.part4.p)||'—'}<br><b>S：</b>${escapeHtml(d.part4.s)||'—'}<br><b>AI沒做到：</b>${escapeHtml(d.part4.noaid)||'—'}<br><b>AI真正幫助：</b>${escapeHtml(d.part4.aid)||'—'}</p>`;
+  return h;
+}
+</script>
+</body>
+</html>
